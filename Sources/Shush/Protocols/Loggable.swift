@@ -3,7 +3,7 @@
 //  Shush
 //
 //  Created by syan on 26/04/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation
@@ -20,7 +20,7 @@ internal enum LogLevel {
     case info
     case warn
     case error
-    
+
     var name: String {
         switch self {
         case .debug: return "D"
@@ -29,7 +29,7 @@ internal enum LogLevel {
         case .error: return "E"
         }
     }
-    
+
     #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS)
     var osLogType: OSLogType {
         switch self {

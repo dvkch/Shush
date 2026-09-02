@@ -3,22 +3,22 @@
 //  Shush
 //
 //  Created by syan on 08/04/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation
 
 // https://github.com/drewmccormack/SwiftCloudDrive/blob/main/Sources/SwiftCloudDrive/FileManager%2BCoordination.swift
 internal class CoordinatedFileManager {
-    
+
     // MARK: Init
     init(fileManager: FileManager = .default) {
         self.fileManager = fileManager
     }
-    
+
     // MARK: Properties
     private let fileManager: FileManager
-    
+
     // MARK: Methods
     func createDirectory(at url: URL, withIntermediateDirectories: Bool) throws {
         try coordinate(.writingIntent(with: url, options: .forMerging)) {
@@ -40,7 +40,7 @@ internal class CoordinatedFileManager {
             try fileManager.removeItem(at: $0)
         }
     }
-    
+
     func contents(of url: URL, properties: [URLResourceKey]?, options: FileManager.DirectoryEnumerationOptions) throws -> [URL] {
         var contents: [URL] = []
         try coordinate(.readingIntent(with: url)) {
@@ -48,7 +48,7 @@ internal class CoordinatedFileManager {
         }
         return contents
     }
-    
+
     func read(fileAt url: URL) throws -> Data {
         var data: Data = .init()
         try coordinate(.readingIntent(with: url)) {
@@ -56,7 +56,7 @@ internal class CoordinatedFileManager {
         }
         return data
     }
-    
+
     func write(_ data: Data, to url: URL) throws {
         try coordinate(.writingIntent(with: url)) {
             try data.write(to: $0, options: .atomic)
@@ -77,17 +77,17 @@ internal extension CoordinatedFileManager {
         }
         try block(urls)
     }
-    
+
     private class State {
         init() {
             self.isReady = false
             self.isFinished = false
         }
-        
+
         var isReady: Bool
         var isFinished: Bool
     }
-    
+
     // Extremely cursed, but it works...
     // The idea is to be able to run the block synchronously on the calling thread, which is possible
     // with other variants of NSFileCoordinator.coordinate... methods, but not the more generic one here
@@ -98,11 +98,11 @@ internal extension CoordinatedFileManager {
     func coordinate(_ intents: [NSFileAccessIntent], block: ([URL]) throws -> Void) throws {
         var coordinatorError: Error?
         let coordinator = NSFileCoordinator(filePresenter: nil)
-        
+
         let queue = OperationQueue()
         queue.qualityOfService = .userInitiated
         queue.underlyingQueue = .global(qos: .userInitiated)
-        
+
         let state = State()
         defer { state.isFinished = true }
 
@@ -111,10 +111,10 @@ internal extension CoordinatedFileManager {
             state.isReady = true
             while !state.isFinished { usleep(1000) }
         }
-        
+
         while !state.isReady { usleep(1000) }
         guard coordinatorError == nil else { throw coordinatorError! }
-        
+
         try execute(block, onSecurityScopedResource: intents.map(\.url))
     }
 }

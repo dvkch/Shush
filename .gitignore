@@ -3,22 +3,12 @@ Medias
 
 fastlane/report.xml
 
-Sane-build-log.txt
-Sane-source/
-Sane/ios-*
-Sane/sim-*
-Sane/catalyst-*
-Sane/macos-*
-Sane/macosx-*
-Sane/headers
-
 .DS_Store
-
-ios-usb-framework
 
 # Xcode
 #
 build/
+.build/
 *.pbxuser
 !default.pbxuser
 *.mode1v3

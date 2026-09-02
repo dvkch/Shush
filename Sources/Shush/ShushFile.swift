@@ -3,7 +3,7 @@
 //  Shush
 //
 //  Created by syan on 26/04/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation
@@ -16,13 +16,13 @@ public struct ShushFile<T: Persistable>: Identifiable, Hashable {
         self.currentVersion = NSFileVersion.currentVersionOfItem(at: url)
         self.conflicts = NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []
     }
-    
+
     public let id: ShushFileID
     public let filename: String
     public let partial: T.Partial
     public let currentVersion: NSFileVersion?
     public let conflicts: [NSFileVersion]
-    
+
     public var hasConflicts: Bool {
         return conflicts.isNotEmpty
     }
@@ -32,6 +32,6 @@ public struct ShushFileID: Hashable {
     internal init(url: URL) {
         self.url = url
     }
-    
+
     internal let url: URL
 }

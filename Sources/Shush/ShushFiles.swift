@@ -3,21 +3,21 @@
 //  Shush
 //
 //  Created by syan on 23/04/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation
 
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
-    
+
     // MARK: Init
     public enum Source {
         case url(URL)
         @available(tvOS, unavailable)
         case documents(subdirectory: String?)
         case ubiquityContainer(name: String)
-        
+
         public var available: Bool {
             switch self {
             case .url(let url):
@@ -28,7 +28,7 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
                 return FileManager.default.url(forUbiquityContainerIdentifier: name) != nil
             }
         }
-        
+
         public var url: URL {
             switch self {
             case .url(let url): return url
@@ -76,13 +76,13 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
     public enum Order {
         case asc, desc
     }
-    
+
     private enum Change {
         case reload
         case insert([StandardizedURL])
         case insertLoaded([(StandardizedURL, P.Partial)])
         case delete([StandardizedURL])
-        
+
         var isNoop: Bool {
             switch self {
             case .reload: return false
@@ -102,7 +102,7 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
         }
     }
     public private(set) var files: [ShushFile<P>] = []
-    
+
     private func contentChanged(changes: [Change], notifiy: Bool = true) {
         let actualChanges = changes.filter { !$0.isNoop }
         for change in actualChanges {
@@ -120,11 +120,11 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
                 catch {
                     log(.error, "Couldn't list files at \(baseURL): \(error)")
                 }
-                
+
             case .insert(let items):
                 let preloaded = items.compactMap { self.partialRead(at: $0) }
                 return self.contentChanged(changes: [.insertLoaded(preloaded)], notifiy: notifiy)
-                
+
             case .insertLoaded(let items):
                 var unsortedFiles = self.unsortedFiles
                 items.forEach { (url, file) in
@@ -140,12 +140,12 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
                 self.unsortedFiles = unsortedFiles
             }
         }
-        
+
         if actualChanges.isNotEmpty && notifiy {
             postNotification()
         }
     }
-    
+
     private func partialRead(at url: StandardizedURL) -> (StandardizedURL, P.Partial)? {
         do {
             let data = try CoordinatedFileManager().read(fileAt: url.url)
@@ -182,29 +182,29 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
         contentChanged(changes: [.insertLoaded(elementsWithURL.map { ($0.1, $0.0.partialRepresentation) })])
         return elementsWithURL.map { .init(url: $0.1.url, partial: $0.0.partialRepresentation) }
     }
-    
+
     @discardableResult
     public func insert(_ element: P, filename: String) -> ShushFile<P> {
         insert([(element, filename)]).first!
     }
-    
+
     @discardableResult
     public func insert(_ elements: [P]) -> [ShushFile<P>] where P: PersistableIdentifiable {
         insert(elements.map { ($0, P.suggestedFilename(for: $0)) })
     }
-    
+
     @discardableResult
     public func insert(_ element: P) -> ShushFile<P> where P: PersistableIdentifiable {
         insert([element]).first!
     }
-    
+
     public func remove(_ elements: [ShushFile<P>]) {
         elements.forEach { element in
             try? CoordinatedFileManager().removeItem(at: element.id.url)
         }
         contentChanged(changes: [.delete(elements.map { StandardizedURL(url: $0.id.url) })])
     }
-    
+
     public func remove(_ element: ShushFile<P>) {
         remove([element])
     }
@@ -218,7 +218,7 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
         remove(files)
         contentChanged(changes: [.reload])
     }
-    
+
     // MARK: Conflicts resolution
     public func resolveConflicts(for file: ShushFile<P>, keeping keptVersions: [NSFileVersion]) throws {
         let current = NSFileVersion.currentVersionOfItem(at: file.id.url)!
@@ -231,7 +231,7 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
         //  https://developer.apple.com/library/archive/documentation/DataManagement/Conceptual/DocumentBasedAppPGiOS/ResolveVersionConflicts/ResolveVersionConflicts.html
 
         var updatedURLs = Set<URL>()
-        
+
         for (i, version) in keptVersions.enumerated() {
             // we cannot call NSFileVersion.replaceItem(at: URL) on the current version, which
             // means if it is kept, it has to stay the current version
@@ -257,16 +257,16 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
             NSFileVersion.currentVersionOfItem(at: updatedURL)?.isResolved = true
             NSFileVersion.unresolvedConflictVersionsOfItem(at: updatedURL)?.forEach { $0.isResolved = true }
         }
-        
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             self.contentChanged(changes: [.insert(updatedURLs.map(StandardizedURL.init))])
         }
     }
-    
+
     private func renameVersion(_ version: NSFileVersion, to url: URL) throws {
         let destinationIntent = NSFileAccessIntent.writingIntent(with: url, options: .forReplacing)
         let sourceIntent = NSFileAccessIntent.writingIntent(with: version.url, options: .forMoving)
-        
+
         try CoordinatedFileManager().coordinate([destinationIntent, sourceIntent]) { _ in
             try version.replaceItem(at: destinationIntent.url, options: .byMoving)
             version.isResolved = true
@@ -299,7 +299,7 @@ extension ShushFiles: UbiquityContainerMonitorDelegate {
         let removals    = removed.map  { StandardizedURL(url: $0) }.filter { !disabledNotificationsURLs.contains($0) }
         let removedURLs = (removals + updates)
         let insertedURLs = (updates + insertions)
-        
+
         guard insertions.count + updates.count + removals.count > 0 else { return }
         log(.info, "Received changes: \(insertions.count) insertions, \(updates.count) updates, \(removals.count) removals")
         contentChanged(changes: [.delete(removedURLs), .insert(insertedURLs)], notifiy: true)

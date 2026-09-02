@@ -3,7 +3,7 @@
 //  Shush
 //
 //  Created by syan on 26/04/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation
@@ -21,7 +21,7 @@ internal extension URL {
         }
         fatalError("Couldn't generate deduplicated URL for \(self)")
     }
-    
+
     private func deduplicatedURL(index: Int, isDirectory: Bool) -> URL {
         let ext = self.pathExtension
         let filename = self.deletingPathExtension().lastPathComponent

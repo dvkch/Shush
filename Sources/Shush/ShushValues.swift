@@ -3,7 +3,7 @@
 //  Shush
 //
 //  Created by syan on 21/02/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation
@@ -11,7 +11,7 @@ import Foundation
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 @propertyWrapper
 public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSObject {
-    
+
     // MARK: Init
     public init(prefix: String, sortedBy: KeyPath<T, V>, order: Order, local: UserDefaults = .standard, ubiquitous: NSUbiquitousKeyValueStore? = .default, notification: Notification.Name? = nil) {
         self.prefix = prefix
@@ -34,7 +34,7 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
                 name: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: ubiquitous
             )
         }
-        
+
         contentChanged(notifiy: false)
     }
 
@@ -45,14 +45,14 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
     private let local: UserDefaults
     private let ubiquitous: NSUbiquitousKeyValueStore?
     private let notification: Notification.Name?
-    
+
     public enum Order {
         case asc, desc
     }
-    
+
     // MARK: Content
     public private(set) var wrappedValue: [T] = []
-    
+
     private func contentChanged(notifiy: Bool = true) {
         self.wrappedValue = storedElements()
         ubiquitous?.synchronize()
@@ -60,13 +60,13 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
             postNotification()
         }
     }
-    
+
     private func storedElements() -> [T] {
         let keys = local.dictionaryRepresentation().keys.filter { $0.hasPrefix(prefix) }
-        
+
         var elementsData = [(String, Data)]()
         var missingData = [String]()
-        
+
         keys.forEach { key in
             if let data = local.data(forKey: key) {
                 elementsData.append((key, data))
@@ -108,11 +108,11 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
         }
         contentChanged()
     }
-    
+
     public func insert(_ element: T) {
         insert([element])
     }
-    
+
     public func remove(ids: [T.ID]) {
         ids.forEach { id in
             let key = "\(prefix)\(id)"
@@ -121,15 +121,15 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
         }
         contentChanged()
     }
-    
+
     public func remove(id: String) {
         remove(ids: [id])
     }
-    
+
     public func remove(_ element: T) {
         remove(id: element.id)
     }
-    
+
     public func remove(_ elements: [T]) {
         remove(ids: elements.map(\.id))
     }
@@ -145,13 +145,13 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
             NotificationCenter.default.post(name: notification, object: nil)
         }
     }
-    
+
     private func importUbiquitousElements() {
         guard let ubiquitous else { return }
         let keys = ubiquitous.dictionaryRepresentation.keys.filter { $0.hasPrefix(prefix) }
         keys.forEach { importUbiquitousElement(key: $0) }
     }
-    
+
     private func importUbiquitousElement(key: String) {
         guard let ubiquitous else { return }
 
@@ -176,17 +176,17 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
         switch reason {
         case NSUbiquitousKeyValueStoreQuotaViolationChange:
             log(.warn, "Over quota")
-            
+
         case NSUbiquitousKeyValueStoreAccountChange:
             log(.warn, "Account changed")
-            
+
         case NSUbiquitousKeyValueStoreInitialSyncChange, NSUbiquitousKeyValueStoreServerChange:
             guard let keys = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] else { return }
 
             let impactedKeys = keys.filter { $0.hasPrefix(prefix) }
             impactedKeys.forEach { key in importUbiquitousElement(key: key) }
             contentChanged()
-            
+
         default:
             log(.error, "Unknown sync reason: \(reason)")
         }

@@ -3,7 +3,7 @@
 //  Shush
 //
 //  Created by syan on 26/04/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation
@@ -19,7 +19,7 @@ class UbiquityContainerMonitor {
     init(baseURL: URL, fileExtension: String?, interval: TimeInterval) {
         self.baseURL = baseURL.standardizedFileURL
         self.fileExtension = fileExtension
-        
+
         metadataQuery = NSMetadataQuery()
         metadataQuery.notificationBatchingInterval = interval
         metadataQuery.searchScopes = [NSMetadataQueryUbiquitousDataScope, NSMetadataQueryUbiquitousDocumentsScope]
@@ -37,7 +37,7 @@ class UbiquityContainerMonitor {
             self.metadataQuery.start()
         }
     }
-    
+
     deinit {
         metadataQuery.disableUpdates()
         metadataQuery.stop()
@@ -67,7 +67,7 @@ class UbiquityContainerMonitor {
         }
         return NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
     }
-    
+
     // MARK: Updates handling
     @objc private func processChanges() {
         guard !Thread.isMainThread else {
@@ -101,7 +101,7 @@ class UbiquityContainerMonitor {
             )
         }
     }
-    
+
     private func downloadItems(at urls: [URL]) {
         guard urls.isNotEmpty else { return }
 

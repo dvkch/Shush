@@ -3,7 +3,7 @@
 //  Shush
 //
 //  Created by syan on 18/05/2023.
-//  Copyright © 2023 Syan. All rights reserved.
+//  Copyright © 2023 Syan.
 //
 
 import Foundation
@@ -11,7 +11,7 @@ import Foundation
 // https://betterprogramming.pub/five-property-wrappers-to-de-clutter-your-ios-code-f5ee6fa4e52e
 @propertyWrapper
 public class ShushValue<T: Codable>: NSObject {
-    
+
     // MARK: Init
     public init(key: String, defaultValue: T, local: UserDefaults = .standard, ubiquitous: NSUbiquitousKeyValueStore? = .default, notification: Notification.Name? = nil) {
         self.key = key
@@ -19,7 +19,7 @@ public class ShushValue<T: Codable>: NSObject {
         self.local = local
         self.ubiquitous = ubiquitous
         self.notification = notification
-        
+
         var initError: Error? = nil
         if let data = local.data(forKey: key) {
             do {
@@ -34,11 +34,11 @@ public class ShushValue<T: Codable>: NSObject {
             self.wrappedValue = defaultValue
         }
         super.init()
-        
+
         if let initError {
             self.log(.error, "Couldn't decode value: \(initError)")
         }
-        
+
         if let ubiquitous {
             // https://stackoverflow.com/a/13476127/1439489
             ubiquitous.set(Int.random(in: 0..<100), forKey: "random_key_to_start_syncing")
@@ -57,7 +57,7 @@ public class ShushValue<T: Codable>: NSObject {
     private let local: UserDefaults
     private let ubiquitous: NSUbiquitousKeyValueStore?
     private let notification: Notification.Name?
-    
+
     // MARK: Properties
     public var wrappedValue: T {
         didSet {
@@ -73,7 +73,7 @@ public class ShushValue<T: Codable>: NSObject {
             postNotification()
         }
     }
-    
+
     // MARK: Sync
     private func postNotification() {
         guard let notification else { return }
@@ -89,10 +89,10 @@ public class ShushValue<T: Codable>: NSObject {
         switch reason {
         case NSUbiquitousKeyValueStoreQuotaViolationChange:
             log(.warn, "Over quota")
-            
+
         case NSUbiquitousKeyValueStoreAccountChange:
             log(.warn, "Account changed")
-            
+
         case NSUbiquitousKeyValueStoreInitialSyncChange, NSUbiquitousKeyValueStoreServerChange:
             guard let keys = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] else { return }
             guard keys.contains(key) else { return }
@@ -112,7 +112,7 @@ public class ShushValue<T: Codable>: NSObject {
                 local.removeObject(forKey: key)
                 postNotification()
             }
-            
+
         default:
             log(.error, "Unknown sync reason: \(reason)")
         }

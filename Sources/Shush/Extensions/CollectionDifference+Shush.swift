@@ -3,7 +3,7 @@
 //  Shush
 //
 //  Created by syan on 26/04/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation

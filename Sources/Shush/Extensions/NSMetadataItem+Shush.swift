@@ -3,7 +3,7 @@
 //  Shush
 //
 //  Created by syan on 26/04/2024.
-//  Copyright © 2024 Syan. All rights reserved.
+//  Copyright © 2024 Syan.
 //
 
 import Foundation
@@ -16,7 +16,7 @@ internal extension NSMetadataItem {
         let availability: Availability
         let downloading: Bool
         let hasConflicts: Bool
-        
+
         var id: URL {
             return url
         }
@@ -25,7 +25,7 @@ internal extension NSMetadataItem {
             case notAvailable
             case outdated
             case upToDate
-            
+
             var equivalentAttributeValue: String {
                 switch self {
                 case .notAvailable: return NSMetadataUbiquitousItemDownloadingStatusNotDownloaded
@@ -33,13 +33,13 @@ internal extension NSMetadataItem {
                 case .upToDate: return NSMetadataUbiquitousItemDownloadingStatusCurrent
                 }
             }
-            
+
             init(status: String) {
                 self = Self.allCases.first(where: { $0.equivalentAttributeValue == status }) ?? .notAvailable
             }
         }
     }
-    
+
     private subscript<T>(key: String, as type: T.Type) -> T {
         return value(forAttribute: key) as! T
     }
