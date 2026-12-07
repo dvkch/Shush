@@ -153,6 +153,48 @@ let fullContent = Preferences.shared.archives.read(archiveFile)
 Preferences.shared.files.remove(archiveFile)
 ```
 
+##### Using it with SwiftUI
+
+On iOS 17 / macOS 14 and later, `ShushValue`, `ShushValues` and `ShushFiles` are `Observable`. SwiftUI views refresh when a value changes, whether it was changed in your app or synced from another device.
+
+`@Observable` classes don't accept property wrappers on tracked properties. Mark Shush properties `@ObservationIgnored`: Shush still tracks them itself.
+
+```swift
+import SwiftUI
+import Shush
+
+@Observable
+final class Preferences {
+    static let shared = Preferences()
+
+    @ObservationIgnored
+    @ShushValue(key: "using_dark_theme", defaultValue: false)
+    var usingDarkTheme: Bool
+
+    @ObservationIgnored
+    @ShushValues(prefix: "favorite", sortedBy: \.date, order: .desc)
+    var favorites: [WebFavorite]
+}
+
+struct SettingsView: View {
+    @Bindable var preferences = Preferences.shared
+
+    var body: some View {
+        Form {
+            Toggle("Dark theme", isOn: $preferences.usingDarkTheme)
+
+            Section("Favorites") {
+                ForEach(preferences.favorites) { favorite in
+                    Text(favorite.url.absoluteString)
+                }
+            }
+        }
+    }
+}
+```
+
+The notifications are still posted, so UIKit code keeps working alongside SwiftUI.
+
 ## License
 
 MPL-2.0

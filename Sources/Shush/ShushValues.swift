@@ -7,6 +7,9 @@
 //
 
 import Foundation
+#if canImport(Observation)
+import Observation
+#endif
 
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 @propertyWrapper
@@ -51,10 +54,23 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
     }
 
     // MARK: Content
-    public private(set) var wrappedValue: [T] = []
+    private let observationRegistrar = ShushObservationRegistrar()
+    private var elements: [T] = []
+
+    public var wrappedValue: [T] {
+        observationRegistrar.access(self, keyPath: \.wrappedValue)
+        return elements
+    }
+
+    public var projectedValue: ShushValues<T, V> {
+        return self
+    }
 
     private func contentChanged(notifiy: Bool = true) {
-        self.wrappedValue = storedElements()
+        let newElements = storedElements()
+        observationRegistrar.withMutation(of: self, keyPath: \.wrappedValue) {
+            elements = newElements
+        }
         ubiquitous?.synchronize()
         if notifiy {
             postNotification()
@@ -135,7 +151,7 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
     }
 
     public func clear() {
-        remove(ids: wrappedValue.map(\.id))
+        remove(ids: elements.map(\.id))
     }
 
     // MARK: Sync
@@ -192,6 +208,11 @@ public class ShushValues<T: Codable & Identifiable<String>, V: Comparable>: NSOb
         }
     }
 }
+
+#if canImport(Observation)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
+extension ShushValues: Observable {}
+#endif
 
 extension ShushValues: Loggable {
     var logTag: String {

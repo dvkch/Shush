@@ -7,6 +7,9 @@
 //
 
 import Foundation
+#if canImport(Observation)
+import Observation
+#endif
 
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
@@ -96,12 +99,20 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
     // MARK: Content
     private var unsortedFiles: [StandardizedURL: P.Partial] = [:] {
         didSet {
-            files = unsortedFiles
+            let newFiles: [ShushFile<P>] = unsortedFiles
                 .map { .init(url: $0.url, partial: $1) }
                 .sorted(by: keyPath, ascending: order == .asc)
+            observationRegistrar.withMutation(of: self, keyPath: \.files) {
+                sortedFiles = newFiles
+            }
         }
     }
-    public private(set) var files: [ShushFile<P>] = []
+    private let observationRegistrar = ShushObservationRegistrar()
+    private var sortedFiles: [ShushFile<P>] = []
+    public var files: [ShushFile<P>] {
+        observationRegistrar.access(self, keyPath: \.files)
+        return sortedFiles
+    }
 
     private func contentChanged(changes: [Change], notifiy: Bool = true) {
         let actualChanges = changes.filter { !$0.isNoop }
@@ -291,6 +302,11 @@ public class ShushFiles<P: Persistable, V: Comparable>: NSObject {
         }
     }
 }
+
+#if canImport(Observation)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
+extension ShushFiles: Observable {}
+#endif
 
 extension ShushFiles: UbiquityContainerMonitorDelegate {
     func ubiquityContainerMonitor(_ monitor: UbiquityContainerMonitor, inserted: [URL], updated: [URL], removed: [URL]) {

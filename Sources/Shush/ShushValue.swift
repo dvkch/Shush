@@ -7,6 +7,9 @@
 //
 
 import Foundation
+#if canImport(Observation)
+import Observation
+#endif
 
 // https://betterprogramming.pub/five-property-wrappers-to-de-clutter-your-ios-code-f5ee6fa4e52e
 @propertyWrapper
@@ -23,15 +26,15 @@ public class ShushValue<T: Codable>: NSObject {
         var initError: Error? = nil
         if let data = local.data(forKey: key) {
             do {
-                self.wrappedValue = try JSONDecoder().decode(T.self, from: data)
+                self.value = try JSONDecoder().decode(T.self, from: data)
             }
             catch {
                 initError = error
-                self.wrappedValue = defaultValue
+                self.value = defaultValue
             }
         }
         else {
-            self.wrappedValue = defaultValue
+            self.value = defaultValue
         }
         super.init()
 
@@ -57,12 +60,21 @@ public class ShushValue<T: Codable>: NSObject {
     private let local: UserDefaults
     private let ubiquitous: NSUbiquitousKeyValueStore?
     private let notification: Notification.Name?
+    private let observationRegistrar = ShushObservationRegistrar()
+    private var value: T
 
     // MARK: Properties
     public var wrappedValue: T {
-        didSet {
+        get {
+            observationRegistrar.access(self, keyPath: \.wrappedValue)
+            return value
+        }
+        set {
+            observationRegistrar.withMutation(of: self, keyPath: \.wrappedValue) {
+                value = newValue
+            }
             do {
-                let data = try JSONEncoder().encode(wrappedValue)
+                let data = try JSONEncoder().encode(newValue)
                 local.set(data, forKey: key)
                 ubiquitous?.set(data, forKey: key)
                 ubiquitous?.synchronize()
@@ -71,6 +83,25 @@ public class ShushValue<T: Codable>: NSObject {
                 log(.error, "Couldn't encode value: \(error)")
             }
             postNotification()
+        }
+    }
+
+    public var projectedValue: ShushValue<T> {
+        return self
+    }
+
+    private func updateValueFromSync(_ data: Data?) {
+        var newValue = defaultValue
+        if let data {
+            do {
+                newValue = try JSONDecoder().decode(T.self, from: data)
+            }
+            catch {
+                log(.error, "Couldn't decode synced value: \(error)")
+            }
+        }
+        observationRegistrar.withMutation(of: self, keyPath: \.wrappedValue) {
+            value = newValue
         }
     }
 
@@ -101,6 +132,7 @@ public class ShushValue<T: Codable>: NSObject {
             if let data = value as? Data {
                 // added / updated
                 local.setValue(data, forKey: key)
+                updateValueFromSync(data)
                 postNotification()
             }
             else if let value {
@@ -110,6 +142,7 @@ public class ShushValue<T: Codable>: NSObject {
             else {
                 // deleted
                 local.removeObject(forKey: key)
+                updateValueFromSync(nil)
                 postNotification()
             }
 
@@ -118,6 +151,11 @@ public class ShushValue<T: Codable>: NSObject {
         }
     }
 }
+
+#if canImport(Observation)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
+extension ShushValue: Observable {}
+#endif
 
 extension ShushValue: Loggable {
     var logTag: String {
